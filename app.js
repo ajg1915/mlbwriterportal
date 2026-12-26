@@ -8,7 +8,7 @@ const addDays=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate
 const nice=(d,o={weekday:'long',month:'long',day:'numeric'})=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...o,timeZone:'UTC'});
 // The regular season opens in late March; until then show last season's numbers.
 const season=()=>{const t=today();return t.slice(5)<'03-28'?+t.slice(0,4)-1:+t.slice(0,4)};
-let teams=[], team=store.get('team',''), scoreDate=today(), moveDays=7, statGroup='hitting', run=0, saveNow=null;
+let teams=[], team=store.get('team',''), scoreDate=today(), moveDays=14, statGroup='hitting', run=0, saveNow=null;
 
 const cache=new Map();
 async function api(path){
@@ -50,7 +50,7 @@ function moves(){
   <label><span class="sr">Days back</span><select id="md">${[3,7,14,30].map(n=>`<option value="${n}"${n==moveDays?' selected':''}>Last ${n} days</option>`).join('')}</select></label></div></div><div id="ml"></div>`;
   $('#mq').oninput=$('#mt').onchange=()=>$('#ml').innerHTML=moveList();
   $('#md').onchange=e=>{moveDays=+e.target.value;route()};
-  fill('#ml',async()=>{const id=run,l=await getMoves(moveDays);if(id===run){moveList.all=l;$('#mt').insertAdjacentHTML('beforeend',[...new Set(l.map(m=>m.typeDesc).filter(Boolean))].sort().map(t=>`<option>${esc(t)}</option>`).join(''))}return moveList()});
+  fill('#ml',async()=>{const id=run;let l=await getMoves(moveDays);if(!l.length&&moveDays<30){l=await getMoves(30);if(id===run&&l.length){moveDays=30;$('#md').value='30'}}if(id===run){moveList.all=l;$('#mt').insertAdjacentHTML('beforeend',[...new Set(l.map(m=>m.typeDesc).filter(Boolean))].sort().map(t=>`<option>${esc(t)}</option>`).join(''))}return moveList()});
 }
 
 /* ---------- scores ---------- */
