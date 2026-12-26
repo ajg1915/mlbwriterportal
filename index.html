@@ -3,27 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Writer Portal | Independent baseball desk</title>
-<meta name="description" content="An independent baseball writing desk: roster moves, scores, standings, stats and drafts for all 30 teams.">
-<meta name="theme-color" content="#12382c">
+<title>Writer Portal | Independent baseball press desk</title>
+<meta name="description" content="An independent baseball press desk: transactions, scores, box scores, rosters, standings, stats and drafts for all 30 teams.">
+<meta name="theme-color" content="#0d1826">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header>
-  <a class="brand" href="#desk">Writer Portal</a>
+  <a class="brand" href="#desk"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><path d="M32 6 58 32 32 58 6 32Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M22 42l3-10 13-13 7 7-13 13z" fill="#ff8a3d"/></svg><span>Writer Portal</span></a>
   <nav aria-label="Main">
-    <a href="#desk">Desk</a><a href="#scores">Scores</a><a href="#moves">Moves</a><a href="#standings">Standings</a><a href="#stats">Stats</a><a href="#drafts">Drafts</a>
+    <a href="#desk">Desk</a><a href="#scores">Scores</a><a href="#moves">Transactions</a><a href="#rosters">Rosters</a><a href="#standings">Standings</a><a href="#stats">Stats</a><a href="#drafts">Drafts</a>
   </nav>
-  <label class="team"><span class="sr">Team</span><select id="team"><option value="">All 30 teams</option></select></label>
+  <p class="ind">Independent press desk. Not affiliated with Major League Baseball.</p>
 </header>
-<main id="main" tabindex="-1"></main>
-<footer>Independent writing desk. Not affiliated with or endorsed by Major League Baseball or any club. Data from the public MLB stats feed.</footer>
+<div class="shell">
+  <div class="bar">
+    <span id="clock"></span>
+    <label><span class="sr">Team</span><select id="team"><option value="">All 30 teams</option></select></label>
+    <button class="primary" data-act="new">New draft</button>
+  </div>
+  <section id="strip" aria-label="Games"></section>
+  <main id="main" tabindex="-1"></main>
+  <footer>Independent press desk. Not affiliated with, endorsed by or run by Major League Baseball or any club. Data from the public MLB stats feed.</footer>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
