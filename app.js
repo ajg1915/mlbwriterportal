@@ -179,7 +179,7 @@ function save(name,text,type){const a=document.createElement('a');a.href=URL.cre
 function editor(id){
   const d=drafts().find(x=>x.id===id); if(!d){location.hash='drafts';return}
   const i=(k,l,ph='')=>`<label>${l}<input id="f-${k}" value="${esc(d[k])}" placeholder="${ph}"></label>`;
-  main.innerHTML=`<div class="head"><div class="row"><a class="btn" href="#drafts">All drafts</a><span class="dim" id="sv">Saved ${stamp(d.updated)}</span></div><div class="row"><button class="primary" data-act="copy">Copy article</button><button data-act="download">Download</button><button class="danger" data-act="delete">Delete</button></div></div>
+  main.innerHTML=`<div class="head"><div class="row"><a class="btn" href="#drafts">All drafts</a><span class="dim" id="sv">Saved ${stamp(d.updated)}</span></div><div class="row"><button class="primary" data-act="save">Save draft</button><button data-act="copy">Copy article</button><button data-act="download">Download</button><button class="danger" data-act="delete">Delete</button></div></div>
   <h1 class="sr">Edit draft</h1><div class="editor"><div><label>Headline<input id="f-title" value="${esc(d.title)}"></label><label>Article <span class="dim" id="wc"></span><textarea id="f-body">${esc(d.body)}</textarea></label></div>
   <div class="card pad"><label>Status<select id="f-status">${STATUS.map(s=>`<option${s===d.status?' selected':''}>${s}</option>`).join('')}</select></label>
   <label>Source notes <span class="dim">(facts only, never copied out)</span><textarea id="f-notes" rows="6">${esc(d.notes)}</textarea></label>
@@ -249,12 +249,18 @@ const acts={
   write(b){const m=movesById.get(b.dataset.id);if(m)newDraft({title:'',notes:`${m.date}: ${m.description}`,tags:[m.person?.fullName,m.toTeam?.name].filter(Boolean).join(', ')})},
   group(b){statGroup=b.dataset.g;route()}, player(b){fill('#pl',()=>player(b.dataset.id))},
   backup(){save(`writer-portal-drafts-${today()}.json`,JSON.stringify(drafts(),null,1),'application/json')}, restore(){$('#rf').click()},
+  async save(){
+    saveNow?.();const kept=rawDrafts().some(x=>x.id===editor.d.id);if(!kept)return toast('Could not save. Copy your work now.');
+    if(!store.get('token'))return toast('Saved on this device');
+    try{await sync();toast('Saved to your account')}catch{queueSync();toast('Saved on this device. Your account will update when it reconnects.')}
+  },
   async copy(){saveNow?.();try{await navigator.clipboard.writeText(asText(editor.d));toast('Article copied')}catch{toast('Copy was blocked. Use Download.')}},
   download(){saveNow?.();save((editor.d.title||'draft').replace(/[^\w -]/g,'').slice(0,60)+'.txt',asText(editor.d),'text/plain')},
   delete(){if(confirm('Delete this draft? It cannot be undone.')){saveNow=null;putDrafts([...drafts().filter(x=>x.id!==editor.d.id),{id:editor.d.id,updated:Date.now(),deleted:true}]);location.hash='drafts'}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act]?.(b)});
 addEventListener('hashchange',()=>{if(document.body.className==='out')return;route();scrollTo(0,0);main.focus({preventScroll:true})});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&location.hash.startsWith('#draft/')){e.preventDefault();acts.save()}});
 addEventListener('pagehide',()=>saveNow?.());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveNow?.();if(syncT)sync(true).catch(()=>{})}});
 $('#team').onchange=e=>{team=e.target.value;store.set('team',team);strip();if(!location.hash.startsWith('#draft/'))route()};
