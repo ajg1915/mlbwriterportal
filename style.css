@@ -105,8 +105,8 @@ textarea{resize:vertical;line-height:1.6}
 #landing{display:none}
 body.out{display:block}
 body.out>*:not(#landing):not(#toast){display:none}
-body.out #landing{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;padding:28px clamp(18px,5vw,72px);color:#fff;background:#0a111b linear-gradient(90deg,#070d16e6 0%,#070d1699 48%,#070d1640 100%);position:relative;isolation:isolate}
-#landing::before{content:"";position:absolute;inset:0;z-index:-1;background:url("https://commons.wikimedia.org/wiki/Special:FilePath/Crowd_watching_baseball_(Unsplash).jpg?width=1920") center 62%/cover}
+body.out #landing{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;padding:28px clamp(18px,5vw,72px);color:#fff;background:#0a111b;position:relative;isolation:isolate}
+#landing::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#070d16e0 0%,#070d1699 48%,#070d1640 100%),url("https://commons.wikimedia.org/wiki/Special:FilePath/Crowd_watching_baseball_(Unsplash).jpg?width=1920") center 62%/cover}
 .lbrand{display:flex;align-items:center;gap:12px;font:700 1.7rem "Barlow Condensed",sans-serif}
 .lgrid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(28px,6vw,90px);align-items:center;padding:36px 0}
 .lcopy h1{font-size:clamp(2.6rem,6.2vw,5.2rem);line-height:.98;max-width:11ch;text-wrap:balance}
@@ -119,5 +119,5 @@ body.out #landing{display:flex;flex-direction:column;min-height:100vh;min-height
 #lm{margin:12px 0 0;color:var(--hot);font-weight:500}#lm:empty{display:none}
 #lm button{margin-top:10px;color:var(--ink)}
 .lfoot{margin:0;font-size:.85rem;color:#dbe3ee}
-@media(max-width:900px){body.out #landing{background:linear-gradient(#070d16b3,#070d16e6);padding:20px 18px}.lgrid{grid-template-columns:minmax(0,1fr);align-content:center;gap:24px;padding:22px 0}.lcopy h1{max-width:14ch}.lcopy p{font-size:1.05rem;margin-top:10px}}
+@media(max-width:900px){body.out #landing{padding:20px 18px}#landing::before{background-image:linear-gradient(#070d16a6,#070d16d9),url("https://commons.wikimedia.org/wiki/Special:FilePath/Crowd_watching_baseball_(Unsplash).jpg?width=1280")}.lgrid{grid-template-columns:minmax(0,1fr);align-content:center;gap:24px;padding:22px 0}.lcopy h1{max-width:14ch}.lcopy p{font-size:1.05rem;margin-top:10px}}
 @media(max-width:480px){.bar{flex-wrap:wrap}.bar label{flex:1 0 100%}.bar button{flex:1}}
