@@ -159,8 +159,9 @@ async function player(id){
 }
 
 /* ---------- drafts (saved on this device) ---------- */
-const drafts=()=>{const d=store.get('drafts',[]);return Array.isArray(d)?d:[]};
-const putDrafts=d=>{const ok=store.set('drafts',d);if(!ok)toast('Could not save on this device. Copy your work now.');return ok};
+const rawDrafts=()=>{const d=store.get('drafts',[]);return Array.isArray(d)?d:[]};
+const drafts=()=>rawDrafts().filter(d=>!d.deleted);
+const putDrafts=d=>{const ids=new Set(d.map(x=>x.id)),ok=store.set('drafts',[...d,...rawDrafts().filter(x=>x.deleted&&!ids.has(x.id))]);if(!ok)toast('Could not save on this device. Copy your work now.');queueSync();return ok};
 const STATUS=['Idea','Writing','Ready','Published'];
 const stamp=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function newDraft(x={}){const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'',body:'',notes:'',tags:'',cats:'',summary:'',google:'',status:'Idea',updated:Date.now(),...x};if(putDrafts([d,...drafts()]))location.hash='draft/'+d.id}
@@ -169,9 +170,9 @@ const draftBtn=d=>`<a class="btn draft" href="#draft/${esc(d.id)}"><b>${esc(d.ti
 function draftsPage(){
   const all=drafts().sort((a,b)=>b.updated-a.updated);
   main.innerHTML=`<div class="head"><h1>Drafts</h1><div class="row"><button data-act="backup">Back up</button><button data-act="restore">Restore</button><input type="file" id="rf" accept=".json,application/json" hidden></div></div>
-  <p class="dim">Drafts are saved in this browser on this device only. Use Back up to keep a copy or move them to another device.</p>
+  <p class="dim">${store.get('token')?'Drafts save to your account and show up on any device where you sign in.':'You are not signed in, so drafts are saved in this browser on this device only.'} Use Back up to keep your own copy.</p>
   ${all.length?STATUS.map(s=>{const l=all.filter(d=>d.status===s);return l.length?`<h2 class="day">${s}</h2><div class="grid">${l.map(draftBtn).join('')}</div>`:''}).join(''):'<div class="card msg"><p>No drafts yet. Start one here, or press Write on any roster move.</p></div>'}`;
-  $('#rf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j))throw 0;const m=new Map(drafts().map(d=>[d.id,d]));let n=0;for(const r of j){if(!r||!/^[a-z0-9]+$/.test(r.id))continue;const d={id:r.id,updated:+r.updated||Date.now(),status:STATUS.includes(r.status)?r.status:'Idea'};for(const k of ['title','body','notes','tags','cats','summary','google'])d[k]=String(r[k]??'');if(!m.has(d.id)||m.get(d.id).updated<d.updated){m.set(d.id,d);n++}}if(putDrafts([...m.values()])){route();toast(n+' restored')}}catch{toast('That file is not a drafts backup')}};
+  $('#rf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j))throw 0;const m=new Map(drafts().map(d=>[d.id,d]));let n=0;for(const r of j){if(!r||!/^[a-z0-9]+$/.test(r.id))continue;const d={id:r.id,updated:+r.updated||Date.now(),status:STATUS.includes(r.status)?r.status:'Idea'};for(const k of ['title','body','notes','tags','cats','summary','google'])d[k]=String(r[k]??'');const tomb=rawDrafts().find(x=>x.deleted&&x.id===d.id);if(tomb&&tomb.updated>=d.updated)d.updated=Date.now();if(!m.has(d.id)||m.get(d.id).updated<d.updated){m.set(d.id,d);n++}}if(putDrafts([...m.values()])){route();toast(n+' restored')}}catch{toast('That file is not a drafts backup')}};
 }
 function asText(d){return [d.title,d.body,d.tags&&'Tags: '+d.tags,d.cats&&'Categories: '+d.cats,d.summary&&'Summary: '+d.summary,d.google&&'Google description: '+d.google].filter(Boolean).join('\n\n')}
 function save(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -206,6 +207,31 @@ function desk(){
   fill('#ds',async()=>{const r=(await api(`standings?leagueId=103,104&season=${season()}&standingsTypes=regularSeason`)).records||[];const mine=r.find(d=>d.teamRecords.some(t=>t.team.id==team));const l=team?mine?.teamRecords||[]:r.map(d=>d.teamRecords[0]).sort((a,b)=>b.wins-a.wins);return l.length?`<table><tbody>${l.map(t=>`<tr class="${t.team.id==team?'me':''}"><td>${badge(t.team)}${esc(t.team.name)}</td><td>${t.wins}-${t.losses}</td></tr>`).join('')}</tbody></table>`:'<div class="msg">Nothing posted yet.</div>'});
 }
 
+/* ---------- sign-in and draft sync ---------- */
+const AUTH='https://writer-portal-login.metsxmfan.workers.dev';
+let syncT=null;
+const queueSync=()=>{if(store.get('token')&&!syncT)syncT=setTimeout(()=>sync().catch(()=>{}),8000)};
+async function sync(keep){
+  clearTimeout(syncT);syncT=null;const token=store.get('token');if(!token)return false;
+  const body=JSON.stringify(rawDrafts());
+  const r=await fetch(AUTH+'/drafts',{method:'PUT',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body,keepalive:!!keep&&body.length<60000});
+  if(r.status===401){store.set('token',null);toast('Please sign in again. Your drafts are still on this device.');location.reload();return false}
+  if(!r.ok)throw Error('sync '+r.status);
+  const m=new Map(rawDrafts().map(d=>[d.id,d]));for(const d of await r.json())if(!(m.get(d.id)?.updated>=d.updated))m.set(d.id,d);
+  store.set('drafts',[...m.values()]);return true;
+}
+$('#login').onsubmit=async e=>{
+  e.preventDefault();const b=$('#lb'),m=$('#lm');b.disabled=true;b.textContent='Signing in…';m.textContent='';
+  let st=0,j={};
+  try{const r=await fetch(AUTH+'/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('#le').value,password:$('#lp').value})});st=r.status;j=await r.json()}catch{}
+  b.disabled=false;b.textContent='Sign in';
+  if(st===200&&j.token){store.set('token',j.token);$('#lp').value='';await sync().catch(()=>toast('Signed in, but your saved drafts did not load yet.'));boot();return}
+  if(st===401)m.textContent='That email or password is not right.';
+  else if(st===429)m.textContent='Too many tries. Wait a minute, then try again.';
+  else m.innerHTML='Sign-in is not switched on yet. You can still use the desk on this device.<button type="button" data-act="guest">Open without signing in</button>';
+};
+const guest=()=>{try{return sessionStorage.getItem('wp.guest')==='1'}catch{return false}};
+
 /* ---------- wiring ---------- */
 const views={desk,scores,moves,rosters,game,player:playerPage,standings,stats,drafts:draftsPage};
 function route(){
@@ -215,6 +241,8 @@ function route(){
   v==='draft'?editor(id):(views[v]||desk)(id);
 }
 const acts={
+  guest(){try{sessionStorage.setItem('wp.guest','1')}catch{}boot()},
+  async signout(){saveNow?.();const on=store.get('token');let ok=false;if(on)ok=await sync().catch(()=>false);if(on&&!ok&&!confirm('Your latest changes have not reached your account. Sign out anyway? They will stay on this device.'))return;if(ok)store.set('drafts',[]);store.set('token',null);try{sessionStorage.removeItem('wp.guest')}catch{}saveNow=null;location.hash='';location.reload()},
   retry(){cache.clear();teams.length?route():boot()}, new(){newDraft()},
   team(b){$('#team').value=b.dataset.id;$('#team').onchange({target:$('#team')})},
   date(b){scoreDate=b.dataset.d;location.hash==='#scores'?route():location.hash='scores'},
@@ -223,17 +251,20 @@ const acts={
   backup(){save(`writer-portal-drafts-${today()}.json`,JSON.stringify(drafts(),null,1),'application/json')}, restore(){$('#rf').click()},
   async copy(){saveNow?.();try{await navigator.clipboard.writeText(asText(editor.d));toast('Article copied')}catch{toast('Copy was blocked. Use Download.')}},
   download(){saveNow?.();save((editor.d.title||'draft').replace(/[^\w -]/g,'').slice(0,60)+'.txt',asText(editor.d),'text/plain')},
-  delete(){if(confirm('Delete this draft? It cannot be undone.')){saveNow=null;putDrafts(drafts().filter(x=>x.id!==editor.d.id));location.hash='drafts'}}
+  delete(){if(confirm('Delete this draft? It cannot be undone.')){saveNow=null;putDrafts([...drafts().filter(x=>x.id!==editor.d.id),{id:editor.d.id,updated:Date.now(),deleted:true}]);location.hash='drafts'}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act]?.(b)});
-addEventListener('hashchange',()=>{route();scrollTo(0,0);main.focus({preventScroll:true})});
+addEventListener('hashchange',()=>{if(document.body.className==='out')return;route();scrollTo(0,0);main.focus({preventScroll:true})});
 addEventListener('pagehide',()=>saveNow?.());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow?.()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveNow?.();if(syncT)sync(true).catch(()=>{})}});
 $('#team').onchange=e=>{team=e.target.value;store.set('team',team);strip();if(!location.hash.startsWith('#draft/'))route()};
 async function boot(){
+  if(!store.get('token')&&!guest()){document.body.className='out';return}
+  document.body.className='';
   try{const j=await api('teams?sportId=1&fields=teams,id,name,abbreviation');teams=j.teams.sort((a,b)=>a.name.localeCompare(b.name));$('#team').innerHTML='<option value="">All 30 teams</option>'+teams.map(t=>`<option value="${t.id}"${t.id==team?' selected':''}>${esc(t.name)}</option>`).join('')}catch(e){console.error(e)}
   strip(); route();
 }
 const tick=()=>$('#clock').textContent=new Date().toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET';
-tick();setInterval(tick,30000);setInterval(()=>{if(!document.hidden)strip()},120000);
+tick();setInterval(tick,30000);setInterval(()=>{if(!document.hidden&&document.body.className!=='out')strip()},120000);
+if(store.get('token'))sync().then(ok=>{if(ok&&!location.hash.startsWith('#draft/')&&/^#?(desk|drafts)?$/.test(location.hash))route()}).catch(()=>{});
 boot();

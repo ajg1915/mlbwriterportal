@@ -11,9 +11,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
-<body>
+<body class="out">
+<section id="landing">
+  <div class="lbrand"><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><path d="M32 6 58 32 32 58 6 32Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M22 42l3-10 13-13 7 7-13 13z" fill="#ff8a3d"/></svg>Writer Portal</div>
+  <div class="lgrid">
+    <div class="lcopy"><h1>The press desk for all 30 clubs</h1><p>Transactions, box scores, rosters and stats, with your drafts in the same place.</p></div>
+    <form id="login"><h2>Sign in</h2>
+      <label>Email<input id="le" type="email" autocomplete="username" required></label>
+      <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+      <button class="primary" id="lb">Sign in</button>
+      <p id="lm" role="alert"></p>
+    </form>
+  </div>
+  <p class="lfoot">Independent press desk. Not affiliated with, endorsed by or run by Major League Baseball or any club.</p>
+</section>
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <a class="brand" href="#desk"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><path d="M32 6 58 32 32 58 6 32Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M22 42l3-10 13-13 7 7-13 13z" fill="#ff8a3d"/></svg><span>Writer Portal</span></a>
@@ -27,12 +40,13 @@
     <span id="clock"></span>
     <label><span class="sr">Team</span><select id="team"><option value="">All 30 teams</option></select></label>
     <button class="primary" data-act="new">New draft</button>
+    <button data-act="signout">Sign out</button>
   </div>
   <section id="strip" aria-label="Games"></section>
   <main id="main" tabindex="-1"></main>
   <footer>Independent press desk. Not affiliated with, endorsed by or run by Major League Baseball or any club. Data from the public MLB stats feed.</footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

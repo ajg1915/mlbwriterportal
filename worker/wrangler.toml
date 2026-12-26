@@ -1,0 +1,16 @@
+name = "writer-portal-login"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "DRAFTS"
+id = "fc9040d667f5498686552ba4aa82b880"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "4107"
+simple = { limit = 5, period = 60 }
+
+# LOGIN_EMAIL and LOGIN_PASSWORD are added as secrets in the Cloudflare dashboard.
+# Never write them in this file: the repo is public.
